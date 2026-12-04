@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Study Corner POS &amp; Ledger — Google Sheet Script Updater</title>
+  <style>
+    :root {
+      --bg: #F4F7F4;
+      --surface: #FFFFFF;
+      --surface-soft: #F3F8F4;
+      --surface-warm: #FAF8F5;
+      --pine: #0B4F2E;
+      --pine-hover: #093E24;
+      --pine-border: #1E6B44;
+      --pine-tint: #E6F3EA;
+      --espresso: #2D1606;
+      --ink: #141E18;
+      --ink-secondary: #334339;
+      --ink-muted: #55695D;
+      --border: #D4E2D8;
+      --border-soft: #E3ECE6;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+
+    ::selection {
+      background: #CFE4D6;
+      color: var(--pine);
+    }
+
+    a:focus-visible, button:focus-visible, input:focus-visible {
+      outline: 2px solid var(--pine);
+      outline-offset: 2px;
+    }
+
+    .shell {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 28px 16px 48px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(11, 79, 46, 0.07);
+    }
+
+    /* Masthead */
+    .masthead {
+      background: var(--pine);
+      color: #FFFFFF;
+      padding: 22px 28px 26px;
+    }
+    .masthead-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--pine-border);
+      flex-wrap: wrap;
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid rgba(255,255,255,0.28);
+      background: #FFFFFF;
+      flex-shrink: 0;
+    }
+    .brand-name {
+      font-family: var(--serif);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: #CBE0D3;
+      margin-top: 1px;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #155F3B;
+      border: 1px solid #2A7952;
+      color: var(--pine-tint);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #7EE0A5;
+      display: inline-block;
+    }
+    .masthead h1 {
+      font-family: var(--serif);
+      font-size: 26px;
+      line-height: 1.22;
+      letter-spacing: -0.015em;
+      margin: 18px 0 6px;
+      font-weight: 700;
+    }
+    .masthead p {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.58;
+      color: #D2E5D9;
+      max-width: 60ch;
+    }
+
+    .body {
+      padding: 26px 28px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* Primary Copy Hero Panel */
+    .action-panel {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 22px;
+    }
+    .action-title {
+      font-family: var(--serif);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--pine);
+      margin: 0 0 6px;
+    }
+    .action-desc {
+      margin: 0 0 18px;
+      font-size: 14px;
+      line-height: 1.62;
+      color: var(--ink-secondary);
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn {
+      appearance: none;
+      border-radius: var(--radius-sm);
+      font-family: var(--sans);
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.25;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      transition: background-color 140ms ease, border-color 140ms ease, transform 100ms ease, color 140ms ease;
+      min-height: 44px;
+      padding: 11px 20px;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary {
+      background: var(--pine);
+      color: #FFFFFF;
+      border: 1px solid var(--pine);
+      box-shadow: 0 2px 6px rgba(11, 79, 46, 0.16);
+    }
+    .btn-primary:hover { background: var(--pine-hover); }
+    .btn-primary.copied {
+      background: #146C43;
+      border-color: #146C43;
+    }
+    .btn-outline {
+      background: #FFFFFF;
+      color: var(--pine);
+      border: 1px solid var(--pine);
+    }
+    .btn-outline:hover { background: #EDF6F0; }
+    .btn-quiet {
+      background: #FFFFFF;
+      color: var(--ink-secondary);
+      border: 1px solid var(--border);
+    }
+    .btn-quiet:hover {
+      border-color: #9CB8A6;
+      color: var(--ink);
+    }
+    .copy-feedback {
+      margin-top: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--pine);
+      min-height: 18px;
+    }
+
+    /* Collapsible Script Viewer */
+    .code-panel {
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: #FFFFFF;
+      overflow: hidden;
+      display: none;
+    }
+    .code-panel.open { display: block; }
+    .code-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: #F7FAF8;
+      border-bottom: 1px solid var(--border-soft);
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      flex-wrap: wrap;
+    }
+    .code-toolbar strong { color: var(--ink); font-family: var(--mono); }
+    .code-mini-btn {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      color: var(--pine);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .code-mini-btn:hover { background: #EDF6F0; }
+    .code-box {
+      width: 100%;
+      height: 360px;
+      border: 0;
+      padding: 14px;
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.55;
+      color: #1A2820;
+      background: #FCFDFC;
+      resize: vertical;
+      display: block;
+    }
+
+    /* Interactive 4-Step Checklist */
+    .section-heading {
+      font-family: var(--serif);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0 0 12px;
+    }
+    .steps {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border-top: 1px solid var(--border-soft);
+    }
+    .step-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 15px 0;
+      border-bottom: 1px solid var(--border-soft);
+      cursor: pointer;
+    }
+    .step-check {
+      width: 22px;
+      height: 22px;
+      margin-top: 2px;
+      accent-color: var(--pine);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .step-body {
+      flex: 1;
+      min-width: 0;
+    }
+    .step-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--pine);
+      margin-bottom: 3px;
+    }
+    .step-item.done .step-title {
+      text-decoration: line-through;
+      color: var(--ink-muted);
+    }
+    .step-item.done .step-text {
+      color: var(--ink-muted);
+    }
+    .step-text {
+      font-size: 13.8px;
+      line-height: 1.62;
+      color: var(--ink-secondary);
+    }
+    .kbd {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 12px;
+      background: #F1F5F2;
+      border: 1px solid #C8D9CE;
+      border-radius: 5px;
+      padding: 1px 6px;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    /* App Installers Strip */
+    .downloads-box {
+      background: #F7FAF8;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+    .downloads-box h2 {
+      font-family: var(--serif);
+      font-size: 15.5px;
+      font-weight: 700;
+      margin: 0 0 6px;
+      color: var(--ink);
+    }
+    .downloads-box p {
+      margin: 0 0 14px;
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+      line-height: 1.55;
+    }
+
+    /* Support Footer */
+    .contacts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      border-top: 1px solid var(--border-soft);
+      padding-top: 18px;
+      font-size: 13.5px;
+      line-height: 1.6;
+    }
+    .contact-col + .contact-col {
+      border-left: 1px solid var(--border-soft);
+      padding-left: 16px;
+    }
+    .contact-role {
+      color: var(--pine);
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .contact-link {
+      color: var(--pine);
+      text-decoration: none;
+      overflow-wrap: anywhere;
+    }
+    .contact-link:hover { text-decoration: underline; }
+
+    .footer-bar {
+      background: #EAF2EC;
+      border-top: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      color: #1B2B21;
+      flex-wrap: wrap;
+    }
+    .footer-bar a {
+      color: var(--pine);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .footer-bar a:hover { text-decoration: underline; }
+
+    @media (max-width: 560px) {
+      .masthead { padding: 18px 18px 22px; }
+      .masthead h1 { font-size: 22px; }
+      .body { padding: 20px 18px 22px; }
+      .action-panel { padding: 18px 16px; }
+      .btn { width: 100%; }
+      .contacts { grid-template-columns: 1fr; }
+      .contact-col + .contact-col { border-left: 0; padding-left: 0; border-top: 1px solid var(--border-soft); padding-top: 12px; }
+      .footer-bar { padding: 14px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <article class="card">
+      <header class="masthead">
+        <div class="masthead-top">
+          <div class="brand-row">
+            <img class="brand-logo" src="data:image/webp;base64,UklGRsoEAABXRUJQVlA4IL4EAADQJQCdASoAAcoAPlEok0YjoqIhJVNYIHAKCWlu8UAWwHr9xKjmXK7/bu2X+ycp1vLX/6xv1T+3eDl4A7xL+N/5f8pOJbx1/oP6J7P3W70U7jDiU5lX9Z883/h/w3o8+nP+p7h38y/pv/H4Ef9sRXBQQElMEBJTBASUwQElMEBJTBASUwQElMEBJSVS/1VvNNKuOsW+C54YhN/SAEEflVRgSUwPwPM48uXPrhSWx/1+aR9OT0mtURWPtAA4lGTNChQCyiANWYQZm2r+0RWPhKd9GDHgWiX85mucqkd5XWUfJbxFY+xOta/4Tp2bHVPSybMjEvXeA01KOWAnGhAXDzf9nqd/z7RAUSSo6WjUbghT/ucjrwNR43Sh6zWq1+YWx9oiwbyIgICSmCAkpggJKYICSmCAkpgXAAD+/7WQADE6mmuryx1g04D/NVpaay/qvGpxkydB22h7HgtrkyhK1GbB8WHwBExx7trARUROi23ToR8fKUD8iu/ST8haULf48c1eQI9xv5cRAOY8quuESMvKMUH7U47rSkZhaG2TmRRxi1PAAL4aKop8/Az95MmEXjVHBAVFMBi/T/R07+yV9xLq/TYLTR+sjvNmjPqtkdEoi9IWPapEt3v89PLw4vHuzsXW9GP07FJ7K7/9yhrhr/ChIT/d8/ZMTPG5rkT32/p5dngCDkQKQmq6yEZkR/PCXxfnqSctE3H7hN9ut70ZG8MC+YjTNvtkIe/GBjkM8z/LroqA1m0c1Nkq4n5v2ikjblQ/z1fGBslgza8wPXoC9VDjw1hg0o0/NBARfNT6YPhozxy1N4WlB5HckcWGr7pzEbL3IOFxhFd3Xd1XFussSp8Njq950K0a5GrB0Ri6xAlVebgsdE44UDJG17tVV0Lj3UaBNvriJYF1mF7sugQ1Qb3UMeBGdip4WuaSM8wmpMBhRXkIwymSWwz8rgze1AATfCV9HmDl+31Csxj6+5VyWbp0h/sL6Kcb2VH5/+X/js1ME0+/qgPL6c8SZWxU08Qi9PSrpvrWcBtsiUKXax2oDkkh4E84cg7/FB+qxgCO5Kar/Cgmi9z7KdMJ17mSL/YcBQ/R4xbyKzJeUrIh0AZJE3M6jtwFdLUesvdMkrL1Kdt9eNUsiesGaVMwGzPpzT75NyEQTmqUwLFkfw+W/cniyI1kg2Z8q6NQLTM4LB4v4V5h9nPSCsBs4GetXTVrCvjMQUU2DhDqwG2OuX/KqlUBjP/t3CJh1xxkHNM/M4IYg5Ff+x0XZMW0/fAZxgU8ns9SVNMWQynMihj7+zjvw4Vr/CYWHmeexf27SE/LDlDsHw21/M3zhrLcXBTnB+eqmpimJTkG9YuwrgL11ukbFX7mi/4RKcuMAumJcUvByofddy8QJ7LgEDbGCLTo/ZjsgC6nifinoB48TFYLuX5P+UbP3chJt8oFJn5ciiqZiW/6QDetTPvfwn8lU+v0S/UpBH5TlCkIK0syjymgP0D8XDDVkenmd9Utu7vAo2aOLfXUShJVUcp5ALcWqIWxbIAa5fhkodZG4PQ/gQy80vZLUuKShj5GB7l/byy5zg7bqrwZs/jEfxFJ0US3UadQeFlBXaKyU8lYOhOqO0bwd2gAAAAAAA==" alt="Study Corner logo" width="34" height="34" />
+            <div>
+              <div class="brand-name">Study Corner POS &amp; Ledger</div>
+              <div class="brand-sub">Crafted by nPal &#183; Google Sheet Script Updater</div>
+            </div>
+          </div>
+          <span id="script-status" class="status-pill"><span class="status-dot"></span>Ready &#183; 819 lines</span>
+        </div>
+        <h1>Copy the Latest Google Sheet Script</h1>
+        <p>Use this one-click page to paste the updated <strong>Code.gs</strong> into your Google Sheet&#8212;no GitHub menus required. Your existing form, responses, and connected devices stay intact.</p>
+      </header>
+
+      <div class="body">
+        <section class="action-panel" aria-label="Copy Code.gs script">
+          <h2 class="action-title">Get the Updated Script</h2>
+          <p class="action-desc">
+            Click <strong>Copy Code.gs Script</strong> below, then follow the 4 quick steps underneath to paste it into your Google Sheet and publish a new version.
+          </p>
+          <div class="btn-row">
+            <button id="btn-copy" type="button" class="btn btn-primary">Copy Code.gs Script</button>
+            <button id="btn-download" type="button" class="btn btn-outline">Download Code.gs File</button>
+            <button id="btn-toggle-code" type="button" class="btn btn-quiet" aria-expanded="false" aria-controls="code-panel">Preview Script</button>
+          </div>
+          <div id="copy-feedback" class="copy-feedback" role="status" aria-live="polite"></div>
+
+          <div id="code-panel" class="code-panel">
+            <div class="code-toolbar">
+              <span>File: <strong>apps-script/Code.gs</strong> <span id="line-meta">(819 lines)</span></span>
+              <button id="btn-select-all" type="button" class="code-mini-btn">Select All</button>
+            </div>
+            <textarea id="code-box" class="code-box" readonly spellcheck="false" aria-label="Code.gs script source"></textarea>
+          </div>
+        </section>
+
+        <section aria-label="Step-by-step update checklist">
+          <h2 class="section-heading">4 Quick Steps in Your Google Sheet</h2>
+          <ul class="steps">
+            <li class="step-item">
+              <input class="step-check" type="checkbox" id="step-1" />
+              <label class="step-body" for="step-1">
+                <div class="step-title">1. Open Apps Script from your Sheet</div>
+                <div class="step-text">Open your Study Corner Google Sheet, then click <strong>Extensions &#8594; Apps Script</strong> in the top menu bar.</div>
+              </label>
+            </li>
+            <li class="step-item">
+              <input class="step-check" type="checkbox" id="step-2" />
+              <label class="step-body" for="step-2">
+                <div class="step-title">2. Replace everything in Code.gs and Save</div>
+                <div class="step-text">Click inside the <code>Code.gs</code> editor, select everything (<span class="kbd">Ctrl+A</span> or <span class="kbd">&#8984;+A</span>), paste the copied script (<span class="kbd">Ctrl+V</span> or <span class="kbd">&#8984;+V</span>), and click <strong>Save</strong> (<span class="kbd">Ctrl+S</span>).</div>
+              </label>
+            </li>
+            <li class="step-item">
+              <input class="step-check" type="checkbox" id="step-3" />
+              <label class="step-body" for="step-3">
+                <div class="step-title">3. Publish as a New Version (keeps your link!)</div>
+                <div class="step-text">Click <strong>Deploy &#8594; Manage deployments &#8594; pencil icon (&#9998;) &#8594; Version: New version &#8594; Deploy</strong>. Your Web App link stays identical, so phones and PCs stay connected automatically.</div>
+              </label>
+            </li>
+            <li class="step-item">
+              <input class="step-check" type="checkbox" id="step-4" />
+              <label class="step-body" for="step-4">
+                <div class="step-title">4. Reload your Sheet &amp; allow permissions once</div>
+                <div class="step-text">Refresh your Google Sheet tab, then click <strong>Study Corner &#8594; Set up Study Corner</strong> in the top menu once to approve the updated permissions. To view your connection code anytime later, click <strong>Study Corner &#8594; Show connection code</strong>.</div>
+              </label>
+            </li>
+          </ul>
+        </section>
+
+        <section class="downloads-box" aria-label="Direct app downloads">
+          <h2>Need the Updated POS App Too?</h2>
+          <p>Download the latest Study Corner POS &amp; Ledger installers directly for Windows or Android:</p>
+          <div class="btn-row">
+            <a class="btn btn-primary" href="https://github.com/cGradying/Study-Corner/releases/download/latest/Study-Corner-POS-Setup.exe">Download Windows (.exe)</a>
+            <a class="btn btn-outline" href="https://github.com/cGradying/Study-Corner/releases/download/latest/Study-Corner-POS.apk">Download Android (.apk)</a>
+            <a class="btn btn-quiet" href="https://github.com/cGradying/Study-Corner/releases/download/latest/Study-Corner-POS.msi">Windows (.msi)</a>
+          </div>
+        </section>
+
+        <section class="contacts" aria-label="nPal support contacts">
+          <div class="contact-col">
+            <strong>Janvin D. Salvador</strong><br />
+            <span class="contact-role">Founder, nPal</span><br />
+            <span>0992 160 6393</span><br />
+            <a class="contact-link" href="mailto:janvinsalvador@gmail.com">janvinsalvador@gmail.com</a>
+          </div>
+          <div class="contact-col">
+            <strong>Mark Aaron C. Teves</strong><br />
+            <span class="contact-role">Co-Founder, nPal</span><br />
+            <span>0976 353 1676</span><br />
+            <a class="contact-link" href="mailto:markaaronteves2@gmail.com">markaaronteves2@gmail.com</a>
+          </div>
+        </section>
+      </div>
+
+      <footer class="footer-bar">
+        <span><strong>Team Email:</strong> <a href="mailto:npals.team@gmail.com">npals.team@gmail.com</a></span>
+        <span>nPal &#183; Study Corner MNL</span>
+      </footer>
+    </article>
+  </main>
+
+  <script>
+    (function () {
+      var RAW_URL = "https://raw.githubusercontent.com/cGradying/Study-Corner/main/apps-script/Code.gs";
+      var scriptText = "// Study Corner sync endpoint. Bound to the shop's Google Sheet.\n// Deploy as web app: Execute as me, Anyone can access. Access is guarded by SYNC_TOKEN.\n\nvar DEFAULT_FORM_TAB = 'Form Responses 1';\nvar STUDENT_NO_HEADER = 'Student No.';\nvar ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';\nvar MAX_ROWS_PER_TAB = 500;\nvar ISO_UTC = /^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$/;\nvar ID_RE = /^[A-Za-z0-9_-]{1,64}$/;\nvar KNOWN_FORM_TABS = { 'Form Responses 1': 1, 'Mga Tugon sa Form 1': 1 };\nvar KNOWN_FORM_RE = /^(Form Responses|Mga Tugon sa Form|Respuestas de formulario|Réponses au formulaire)\\s*\\d*$/i;\n\nvar FORM_NAME_KEYS = {\n  fullname: 1, name: 1, studentname: 1, customername: 1, nameofstudent: 1\n};\nvar FORM_TIMESTAMP_KEYS = {\n  timestamp: 1, submittedat: 1, datesubmitted: 1, timedate: 1, oras: 1\n};\nvar FORM_MOBILE_KEYS = {\n  mobilenumber: 1, mobileno: 1, mobile: 1, phone: 1, phonenumber: 1, phoneno: 1,\n  contact: 1, contactno: 1, contactnumber: 1, cellphone: 1, cellphonenumber: 1, cellno: 1\n};\nvar FORM_EMAIL_KEYS = {\n  emailaddress: 1, email: 1, emailadd: 1\n};\nvar FORM_SCHOOL_KEYS = {\n  schoolcompanyetc: 1, schoolcompany: 1, schoolcompanyoffice: 1, school: 1,\n  company: 1, schooloffice: 1, affiliation: 1, schooluniversitycompany: 1,\n  schoolorcompany: 1, nameofschoolcompany: 1, schoolcompanyaffiliation: 1,\n  schoolworkcompany: 1, schooluniversity: 1\n};\nvar FORM_MEMBER_KEYS = {\n  membercardnumber: 1, membercardno: 1, membercard: 1, cardnumber: 1,\n  cardno: 1, memberno: 1, membershipcardnumber: 1, oldcard: 1,\n  membercardnoifany: 1, membershipcard: 1, cardid: 1, idcard: 1\n};\nvar FORM_SUGGESTION_KEYS = {\n  suggestions: 1, suggestion: 1, comments: 1, feedback: 1, remarks: 1,\n  suggestionsimprovements: 1, improvements: 1, improvement: 1, commentsimprovements: 1\n};\nvar FORM_STUDENT_NO_KEYS = {\n  studentno: 1, studentid: 1, studentnumber: 1\n};\nvar CORE_FORM_CATS = {\n  timestamp: 1, name: 1, mobile: 1, email: 1, school: 1, suggestions: 1, memberCard: 1\n};\n\n// \"name:type[maxLen]\" with type s=string, n=number, b=boolean. Default max length 500.\nfunction spec_(s) {\n  return s.split(',').map(function (p) {\n    var m = /^(\\w+):([snb])(\\d*)$/.exec(p.trim());\n    return { name: m[1], type: m[2], max: m[3] ? Number(m[3]) : 500 };\n  });\n}\n\nvar COMMON = spec_('id:s64,updatedAt:s40,deviceId:s64,deleted:b');\nvar TABS = {\n  Students: spec_('studentNo:s20,fullName:s200,mobile:s40,email:s200,school:s200,suggestions:s2000,memberCardNo:s40,isMember:b,formRow:n'),\n  PlanSubs: spec_('studentId:s64,studentName:s200,planType:s40,startDate:s40,endDate:s40,price:n,isMember:b,active:b'),\n  Visits: spec_('studentId:s64,studentName:s200,memberCardNo:s40,isMember:b,planSubId:s64,timeIn:s40,timeOut:s40,status:s40,notes:s2000'),\n  VisitItems: spec_('visitId:s64,productId:s64,itemName:s200,qty:n,unitPrice:n,amount:n'),\n  Sales: spec_('receiptNo:s40,createdAt:s40,staffName:s200,customerName:s200,isMember:b,minutesStayed:n,subtotal:n,discount:n,total:n,status:s40'),\n  SaleLines: spec_('saleId:s64,type:s40,item:s200,qty:n,unitPrice:n,amount:n,productId:s64'),\n  Payments: spec_('saleId:s64,method:s40,amount:n,tendered:n,refNo:s100'),\n  Expenses: spec_('createdAt:s40,category:s100,amount:n,method:s40,note:s2000,staffName:s200'),\n  RoomBookings: spec_('customerName:s200,contact:s100,pax:n,startAt:s40,endAt:s40,status:s40,total:n,downpayment:n,paid:n,notes:s2000,createdAt:s40,extensionHours:n'),\n  RoomCharges: spec_('bookingId:s64,label:s200,amount:n'),\n  Shifts: spec_('openedAt:s40,closedAt:s40,openedBy:s200,closedBy:s200,openingCash:n,countedCash:n,expectedCash:n,notes:s2000'),\n  Products: spec_('name:s200,category:s100,price:n,active:b,imageUrl:s45000'),\n  Materials: spec_('name:s200,unit:s40,lowAt:n'),\n  ProductMaterials: spec_('productId:s64,materialId:s64,qty:n'),\n  StockMoves: spec_('materialId:s64,delta:n,reason:s40,refId:s64,note:s500,createdAt:s40,staffName:s200'),\n  Settings: spec_('key:s100,value:s20000')\n};\n\nfunction onOpen() {\n  SpreadsheetApp.getUi()\n    .createMenu('Study Corner')\n    .addItem('Set up Study Corner', 'menuSetup')\n    .addItem('Show connection code', 'menuConnectionCode')\n    .addItem('Edit registration form', 'menuEditForm')\n    .addSeparator()\n    .addItem('Set form start row', 'menuSetFormStartRow')\n    .addItem('Make a new registration form', 'menuSetupNewForm')\n    .addToUi();\n}\n\n// One click: app tabs, the Form (only when no Form is linked yet), the form trigger and the token.\nfunction menuSetup() {\n  var resolved = resolveFormSheet_();\n  setupSheetAndForm({ createForm: !resolved.sheet });\n  ensureToken_();\n  menuConnectionCode();\n}\n\nfunction menuSetupNewForm() {\n  var ui = SpreadsheetApp.getUi();\n  var ans = ui.alert(\n    'Make a new registration form?',\n    'The current form keeps its responses but stops feeding the app. Use this only to start over with a fresh form.',\n    ui.ButtonSet.YES_NO\n  );\n  if (ans !== ui.Button.YES) return;\n  setupSheetAndForm({ createForm: true, forceNew: true });\n  ensureToken_();\n  menuConnectionCode();\n}\n\nfunction ensureToken_() {\n  var props = PropertiesService.getScriptProperties();\n  var token = (props.getProperty('SYNC_TOKEN') || '').trim();\n  if (token) return token;\n  token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');\n  props.setProperty('SYNC_TOKEN', token);\n  return token;\n}\n\nfunction esc_(s) {\n  return String(s === null || s === undefined ? '' : s)\n    .replace(/&/g, '&amp;').replace(/\u003c/g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\n}\n\nfunction webAppUrl_() {\n  try {\n    var url = ScriptApp.getService().getUrl() || '';\n    return /\\/exec$/.test(url) ? url : '';\n  } catch (err) {\n    return '';\n  }\n}\n\nfunction menuConnectionCode() {\n  var info = ping_();\n  var token = ensureToken_();\n  var url = webAppUrl_();\n  var trigger = info.hasFormTrigger === true ? 'installed' : info.hasFormTrigger === false ? 'missing (run Set up again)' : 'permission needed';\n  var body = url\n    ? '\u003cp>Copy this code and paste it in the app: \u003cb>Settings &gt; Sheet &gt; Connection code\u003c/b>.\u003c/p>' +\n      '\u003ctextarea id=\"c\" readonly style=\"width:100%;height:90px;font:13px monospace\">' + esc_(url + '#' + token) + '\u003c/textarea>' +\n      '\u003cp>\u003cbutton onclick=\"var c=document.getElementById(\\'c\\');c.select();document.execCommand(\\'copy\\');this.textContent=\\'Copied\\'\">Copy code\u003c/button>\u003c/p>' +\n      '\u003cp style=\"color:#92400e\">Keep this code secret: anyone who has it can read and change this Sheet.\u003c/p>'\n    : '\u003cp>\u003cb>Not deployed yet.\u003c/b> In Apps Script click \u003cb>Deploy &gt; New deployment\u003c/b>, choose \u003cb>Web app\u003c/b>, ' +\n      'Execute as \u003cb>Me\u003c/b>, Who has access \u003cb>Anyone\u003c/b>, then \u003cb>Deploy\u003c/b>. Then run \u003cb>Study Corner &gt; Show connection code\u003c/b> again.\u003c/p>';\n  var html = '\u003cdiv style=\"font:14px Arial,sans-serif\">' + body +\n    '\u003chr>\u003cp style=\"color:#475569\">Form tab: ' + esc_(info.formTab || 'none yet') +\n    '\u003cbr>Form trigger: ' + esc_(trigger) +\n    '\u003cbr>Start row: ' + esc_(info.formStartRow) + '\u003c/p>\u003c/div>';\n  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(460).setHeight(url ? 340 : 240), 'Study Corner connection');\n}\n\nfunction menuEditForm() {\n  var ui = SpreadsheetApp.getUi();\n  var info = ping_();\n  if (!info.formUrl) {\n    ui.alert('No registration form yet', 'Run Study Corner > Set up Study Corner first.', ui.ButtonSet.OK);\n    return;\n  }\n  var sheet = resolveFormSheet_().sheet;\n  var linked = '';\n  try { linked = sheet ? sheet.getFormUrl() || '' : ''; } catch (err) { linked = ''; }\n  var editUrl = '';\n  try { editUrl = FormApp.openByUrl(linked || info.formUrl).getEditUrl(); } catch (err) { editUrl = ''; }\n  var link = editUrl || info.formUrl;\n  var html = '\u003cdiv style=\"font:14px Arial,sans-serif\">' +\n    '\u003cp>\u003ca href=\"' + esc_(link) + '\" target=\"_blank\">Open the registration form\u003c/a>\u003c/p>' +\n    '\u003cp>Change the theme, colors, header image, descriptions and add questions freely. ' +\n    'Keep these questions so the app can read them: \u003cb>Full Name\u003c/b>, \u003cb>Mobile Number\u003c/b>, \u003cb>Email Address\u003c/b>, ' +\n    '\u003cb>School / Company\u003c/b>, \u003cb>Member Card No.\u003c/b> (renaming to Name, Contact No., School, Card No. also works).\u003c/p>' +\n    '\u003cp style=\"color:#475569\">Extra questions stay in the Sheet; the app lists them as ignored columns.\u003c/p>\u003c/div>';\n  ui.showModalDialog(HtmlService.createHtmlOutput(html).setWidth(460).setHeight(260), 'Edit registration form');\n}\n\nfunction menuSetFormStartRow() {\n  var ui = SpreadsheetApp.getUi();\n  var res = ui.prompt(\n    'Set Form Start Row',\n    'Current start row: ' + getFormStartRow_() +\n    '\\nEnter the first Form response row to import (2 or higher, e.g. 603):',\n    ui.ButtonSet.OK_CANCEL\n  );\n  if (res.getSelectedButton() !== ui.Button.OK) return;\n  var n = Math.floor(Number(res.getResponseText().trim()));\n  if (!isFinite(n) || n \u003c 2) {\n    ui.alert('Invalid Row', 'Please enter a whole number of 2 or higher (row 1 is headers).', ui.ButtonSet.OK);\n    return;\n  }\n  PropertiesService.getScriptProperties().setProperty('FORM_START_ROW', String(n));\n  ui.alert('Start Row Updated', 'Form imports will start at row ' + n + ' across all devices.', ui.ButtonSet.OK);\n}\n\nfunction doPost(e) {\n  var req;\n  try {\n    req = JSON.parse(e.postData.contents);\n  } catch (err) {\n    return json_({ ok: false, error: 'bad request' });\n  }\n  if (!req || typeof req !== 'object' || !tokenOk_(req.token)) return json_({ ok: false });\n  try {\n    if (req.action === 'push') return json_(push_(req));\n    if (req.action === 'pull') return json_(pull_(req));\n    if (req.action === 'ping') return json_(ping_());\n    if (req.action === 'preview') return json_(preview_(req));\n    if (req.action === 'configure') return json_(configure_(req));\n    if (req.action === 'setup') {\n      return json_(setupSheetAndForm({\n        createForm: !!req.createForm,\n        forceNew: !!req.forceNew,\n        formTitle: req.formTitle,\n        formStartRow: req.formStartRow\n      }));\n    }\n    return json_({ ok: false, error: 'unknown action' });\n  } catch (err) {\n    return json_({ ok: false, error: String((err && err.message) || err) });\n  }\n}\n\nfunction json_(obj) {\n  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction tokenOk_(given) {\n  var secret = PropertiesService.getScriptProperties().getProperty('SYNC_TOKEN');\n  if (!secret || typeof given !== 'string') return false;\n  var diff = given.length ^ secret.length;\n  var n = Math.max(given.length, secret.length);\n  for (var i = 0; i \u003c n; i++) diff |= (given.charCodeAt(i) || 0) ^ (secret.charCodeAt(i) || 0);\n  return diff === 0;\n}\n\nfunction isSyncTab_(name) {\n  return Object.prototype.hasOwnProperty.call(TABS, name);\n}\n\nfunction normHeader_(h) {\n  return String(h || '').toLowerCase().replace(/[^a-z0-9]/g, '');\n}\n\nfunction classifyFormHeader_(h) {\n  var k = normHeader_(h);\n  if (!k) return '';\n  if (FORM_NAME_KEYS[k]) return 'name';\n  if (FORM_TIMESTAMP_KEYS[k]) return 'timestamp';\n  if (FORM_MOBILE_KEYS[k]) return 'mobile';\n  if (FORM_EMAIL_KEYS[k]) return 'email';\n  if (FORM_SCHOOL_KEYS[k] || k.indexOf('school') >= 0 || k.indexOf('university') >= 0 || k.indexOf('affiliation') >= 0) return 'school';\n  if (FORM_STUDENT_NO_KEYS[k]) return 'studentNo';\n  if (FORM_MEMBER_KEYS[k] || ((k.indexOf('card') >= 0 || k.indexOf('memberno') >= 0) && k.indexOf('student') \u003c 0)) return 'memberCard';\n  if (FORM_SUGGESTION_KEYS[k] || k.indexOf('suggest') >= 0 || k.indexOf('improv') >= 0 || k.indexOf('feedback') >= 0 || k.indexOf('comment') >= 0 || k.indexOf('remark') >= 0) return 'suggestions';\n  return '';\n}\n\nfunction analyzeFormHeaders_(sheet) {\n  var cols = sheet.getLastColumn();\n  if (cols \u003c 1) return { score: 0, heuristic: false };\n  var head = sheet.getRange(1, 1, 1, cols).getValues()[0];\n  var seen = {};\n  for (var i = 0; i \u003c head.length; i++) {\n    var cat = classifyFormHeader_(head[i]);\n    if (cat) seen[cat] = true;\n  }\n  var secondary = (seen.timestamp ? 1 : 0) + (seen.mobile ? 1 : 0) + (seen.email ? 1 : 0) + (seen.school ? 1 : 0) + (seen.memberCard ? 1 : 0);\n  var total = secondary + (seen.name ? 1 : 0) + (seen.suggestions ? 1 : 0) + (seen.studentNo ? 1 : 0);\n  return {\n    score: total * 10 + (seen.name ? 2 : 0) + (sheet.getLastRow() > 1 ? 1 : 0),\n    heuristic: Boolean(seen.name && secondary >= 2)\n  };\n}\n\nfunction pickBestSheet_(sheets) {\n  if (!sheets.length) return null;\n  if (sheets.length === 1) return sheets[0];\n  var best = sheets[0];\n  var bestScore = analyzeFormHeaders_(best).score;\n  for (var i = 1; i \u003c sheets.length; i++) {\n    var score = analyzeFormHeaders_(sheets[i]).score;\n    if (score > bestScore) {\n      best = sheets[i];\n      bestScore = score;\n    }\n  }\n  return best;\n}\n\nfunction resolveFormSheet_(ss) {\n  ss = ss || SpreadsheetApp.getActiveSpreadsheet();\n  var override = (PropertiesService.getScriptProperties().getProperty('FORM_TAB') || '').trim();\n  if (override) {\n    var byProp = ss.getSheetByName(override);\n    if (byProp) return { sheet: byProp, name: byProp.getName(), source: 'property' };\n    return { sheet: null, name: null, source: 'property_missing' };\n  }\n\n  var nonSync = ss.getSheets().filter(function (s) { return !isSyncTab_(s.getName()); });\n\n  var linked = nonSync.filter(function (s) {\n    try { return Boolean(s.getFormUrl()); } catch (err) { return false; }\n  });\n  if (linked.length) {\n    var bestLinked = pickBestSheet_(linked);\n    return { sheet: bestLinked, name: bestLinked.getName(), source: 'form_url' };\n  }\n\n  var exactKnown = nonSync.filter(function (s) { return KNOWN_FORM_TABS[s.getName()]; });\n  if (exactKnown.length) {\n    var bestExact = pickBestSheet_(exactKnown);\n    return { sheet: bestExact, name: bestExact.getName(), source: 'localized_name' };\n  }\n\n  var regexKnown = nonSync.filter(function (s) { return KNOWN_FORM_RE.test(s.getName().trim()); });\n  if (regexKnown.length) {\n    var bestRegex = pickBestSheet_(regexKnown);\n    return { sheet: bestRegex, name: bestRegex.getName(), source: 'localized_name' };\n  }\n\n  var heuristicMatches = nonSync.filter(function (s) { return analyzeFormHeaders_(s).heuristic; });\n  if (heuristicMatches.length) {\n    var bestHeuristic = pickBestSheet_(heuristicMatches);\n    return { sheet: bestHeuristic, name: bestHeuristic.getName(), source: 'header_heuristic' };\n  }\n\n  return { sheet: null, name: null, source: 'none' };\n}\n\nfunction getFormStartRow_() {\n  var raw = PropertiesService.getScriptProperties().getProperty('FORM_START_ROW');\n  var n = Math.floor(Number(raw));\n  return isFinite(n) && n >= 2 ? n : 2;\n}\n\nfunction applyFormStartRow_(props, val) {\n  if (val === undefined || val === null || val === '') return false;\n  var n = Math.floor(Number(val));\n  if (!isFinite(n) || n \u003c= 1) props.deleteProperty('FORM_START_ROW');\n  else props.setProperty('FORM_START_ROW', String(n));\n  return true;\n}\n\nfunction hasFormTrigger_(ss) {\n  ss = ss || SpreadsheetApp.getActiveSpreadsheet();\n  try {\n    var triggers = ScriptApp.getProjectTriggers();\n    for (var i = 0; i \u003c triggers.length; i++) {\n      var t = triggers[i];\n      if (\n        t.getHandlerFunction() === 'onFormSubmit' &&\n        t.getEventType() === ScriptApp.EventType.ON_FORM_SUBMIT &&\n        t.getTriggerSource() === ScriptApp.TriggerSource.SPREADSHEETS &&\n        (!t.getTriggerSourceId || t.getTriggerSourceId() === ss.getId())\n      ) {\n        return true;\n      }\n    }\n    return false;\n  } catch (err) {\n    return null;\n  }\n}\n\nfunction ensureFormTrigger_(ss) {\n  ss = ss || SpreadsheetApp.getActiveSpreadsheet();\n  if (hasFormTrigger_(ss) === true) return;\n  ScriptApp.newTrigger('onFormSubmit').forSpreadsheet(ss).onFormSubmit().create();\n}\n\nfunction tabDef_(tab) {\n  if (!Object.prototype.hasOwnProperty.call(TABS, tab)) return null;\n  var list = COMMON.concat(TABS[tab]);\n  var byName = Object.create(null);\n  list.forEach(function (c) { byName[c.name] = c; });\n  return { list: list, byName: byName };\n}\n\nfunction validate_(row, def) {\n  if (!row || typeof row !== 'object' || Array.isArray(row)) return 'row must be an object';\n  for (var k in row) {\n    if (!Object.prototype.hasOwnProperty.call(row, k)) continue;\n    var c = def.byName[k];\n    if (!c) return 'unknown column ' + String(k).slice(0, 40);\n    var v = row[k];\n    if (v === null || v === undefined) continue;\n    if (c.type === 's' && (typeof v !== 'string' || v.length > c.max)) return k + ' must be text up to ' + c.max + ' characters';\n    if (c.type === 'n' && (typeof v !== 'number' || !isFinite(v))) return k + ' must be a number';\n    if (c.type === 'b' && typeof v !== 'boolean') return k + ' must be true or false';\n  }\n  if (typeof row.id !== 'string' || !ID_RE.test(row.id)) return 'id missing or invalid';\n  if (typeof row.updatedAt !== 'string' || !ISO_UTC.test(row.updatedAt)) return 'updatedAt must be UTC like 2026-11-29T01:02:03.456Z';\n  return '';\n}\n\nfunction push_(req) {\n  if (typeof req.deviceId !== 'string' || !ID_RE.test(req.deviceId)) throw new Error('bad deviceId');\n  if (!req.rows || typeof req.rows !== 'object' || Array.isArray(req.rows)) throw new Error('rows missing');\n  var rejected = [];\n  var assigned = {};\n  var stale = [];\n  var lock = LockService.getScriptLock();\n  lock.waitLock(30000);\n  try {\n    Object.keys(req.rows).forEach(function (tab) {\n      var def = tabDef_(tab);\n      var list = req.rows[tab];\n      if (!def) return rejected.push({ tab: String(tab).slice(0, 40), reason: 'unknown tab' });\n      if (!Array.isArray(list) || list.length > MAX_ROWS_PER_TAB) {\n        return rejected.push({ tab: tab, reason: 'rows must be a list of at most ' + MAX_ROWS_PER_TAB });\n      }\n      var good = [];\n      list.forEach(function (row) {\n        var why = validate_(row, def);\n        if (why) rejected.push({ tab: tab, id: row && typeof row.id === 'string' ? row.id.slice(0, 64) : null, reason: why });\n        else good.push(row);\n      });\n      if (good.length) upsert_(tab, def, good, assigned, stale);\n    });\n    SpreadsheetApp.flush();\n  } finally {\n    lock.releaseLock();\n  }\n  return { ok: true, serverTime: new Date().toISOString(), assigned: assigned, rejected: rejected, stale: stale };\n}\n\nfunction ping_() {\n  var ss = SpreadsheetApp.getActiveSpreadsheet();\n  var tabs = ss.getSheets().map(function (s) { return s.getName(); });\n  var resolved = resolveFormSheet_(ss);\n  var props = PropertiesService.getScriptProperties();\n  var sheetFormUrl = null;\n  if (resolved.sheet) {\n    try { sheetFormUrl = resolved.sheet.getFormUrl() || null; } catch (err) { sheetFormUrl = null; }\n  }\n  var formUrl = (props.getProperty('FORM_URL') || '').trim() || sheetFormUrl || null;\n  return {\n    ok: true,\n    serverTime: new Date().toISOString(),\n    tabs: tabs,\n    formTab: resolved.sheet ? resolved.name : null,\n    formTabSource: resolved.source,\n    formUrl: formUrl,\n    formStartRow: getFormStartRow_(),\n    hasFormTrigger: hasFormTrigger_(ss)\n  };\n}\n\nfunction configure_(req) {\n  var props = PropertiesService.getScriptProperties();\n  var ss = SpreadsheetApp.getActiveSpreadsheet();\n  if (typeof req.formTab === 'string') {\n    var prevTab = (props.getProperty('FORM_TAB') || '').trim();\n    var ft = req.formTab.trim();\n    if (!ft) {\n      props.deleteProperty('FORM_TAB');\n      props.deleteProperty('FORM_URL');\n    } else {\n      var target = ss.getSheetByName(ft);\n      if (!target) throw new Error('Form tab not found: ' + ft);\n      if (isSyncTab_(target.getName())) throw new Error('Cannot use sync tab as form tab: ' + ft);\n      props.setProperty('FORM_TAB', target.getName());\n      if (ft !== prevTab) props.deleteProperty('FORM_URL');\n    }\n  }\n  applyFormStartRow_(props, req.formStartRow);\n  return ping_();\n}\n\nfunction setupSheetAndForm(opts) {\n  opts = opts || {};\n  var lock = LockService.getScriptLock();\n  lock.waitLock(30000);\n  try {\n    var ss = SpreadsheetApp.getActiveSpreadsheet();\n    var props = PropertiesService.getScriptProperties();\n\n    Object.keys(TABS).forEach(function (tab) {\n      openTab_(tab, tabDef_(tab));\n    });\n\n    var resolved = resolveFormSheet_(ss);\n    var sheetFormUrl = null;\n    if (resolved.sheet) {\n      try { sheetFormUrl = resolved.sheet.getFormUrl() || null; } catch (err) { sheetFormUrl = null; }\n    }\n    var existingFormUrl = (props.getProperty('FORM_URL') || '').trim() || sheetFormUrl || null;\n\n    var didCreateForm = false;\n    if (opts.createForm && (!resolved.sheet || !existingFormUrl || opts.forceNew)) {\n      var title = typeof opts.formTitle === 'string' && opts.formTitle.trim()\n        ? opts.formTitle.trim()\n        : 'Study Corner Registration';\n      var beforeIds = {};\n      ss.getSheets().forEach(function (s) { beforeIds[s.getSheetId()] = true; });\n\n      var form = FormApp.create(title);\n      form.setCollectEmail(false);\n      form.setLimitOneResponsePerUser(false);\n      form.setAllowResponseEdits(false);\n      form.addTextItem().setTitle('Full Name').setRequired(true);\n      form.addTextItem().setTitle('Mobile Number').setHelpText('Format: 09XXXXXXXXX').setRequired(true);\n      form.addTextItem().setTitle('Email Address').setRequired(false);\n      form.addTextItem().setTitle('School / Company').setRequired(false);\n      form.addParagraphTextItem().setTitle('Suggestions / Improvements').setRequired(false);\n      form.addTextItem().setTitle('Member Card No.').setHelpText('Leave blank if non-member').setRequired(false);\n\n      form.setDestination(FormApp.DestinationType.SPREADSHEET, ss.getId());\n      SpreadsheetApp.flush();\n\n      var formUrl = form.getPublishedUrl();\n      var sheets = ss.getSheets();\n      var newSheet = null;\n      var i;\n      for (i = 0; i \u003c sheets.length; i++) {\n        if (!beforeIds[sheets[i].getSheetId()] && !isSyncTab_(sheets[i].getName())) {\n          newSheet = sheets[i];\n          try { if (sheets[i].getFormUrl()) break; } catch (err) {}\n        }\n      }\n      if (!newSheet) {\n        for (i = 0; i \u003c sheets.length; i++) {\n          if (!isSyncTab_(sheets[i].getName())) {\n            try {\n              if (sheets[i].getFormUrl() === formUrl) {\n                newSheet = sheets[i];\n                break;\n              }\n            } catch (err) {}\n          }\n        }\n      }\n      if (!newSheet) throw new Error('Created registration form but could not find its response tab');\n\n      formatFormTextCols_(newSheet);\n      props.setProperty('FORM_TAB', newSheet.getName());\n      props.setProperty('FORM_URL', formUrl);\n      didCreateForm = true;\n    } else if (resolved.sheet) {\n      formatFormTextCols_(resolved.sheet);\n    }\n\n    ensureFormTrigger_(ss);\n    if (!applyFormStartRow_(props, opts.formStartRow) && didCreateForm) {\n      props.deleteProperty('FORM_START_ROW');\n    }\n    SpreadsheetApp.flush();\n    return ping_();\n  } finally {\n    lock.releaseLock();\n  }\n}\n\nfunction preview_(req) {\n  var tab = req.tab === undefined || req.tab === null ? '' : String(req.tab);\n  var ss = SpreadsheetApp.getActiveSpreadsheet();\n  var resolved = resolveFormSheet_(ss);\n  var sheet = null;\n  var resolvedTab = null;\n\n  if (tab === '__FORM__') {\n    sheet = resolved.sheet;\n    resolvedTab = sheet ? sheet.getName() : null;\n  } else if (resolved.sheet && tab === resolved.name) {\n    sheet = resolved.sheet;\n    resolvedTab = resolved.name;\n  } else if (tab === DEFAULT_FORM_TAB) {\n    sheet = ss.getSheetByName(DEFAULT_FORM_TAB) || resolved.sheet;\n    resolvedTab = sheet ? sheet.getName() : null;\n  } else if (isSyncTab_(tab)) {\n    sheet = ss.getSheetByName(tab);\n    resolvedTab = tab;\n  } else if (tab && ss.getSheetByName(tab)) {\n    sheet = ss.getSheetByName(tab);\n    resolvedTab = sheet.getName();\n  } else {\n    throw new Error('unknown tab');\n  }\n\n  var limit = Math.min(Math.max(Math.floor(Number(req.limit)) || 50, 1), 50);\n  if (!sheet || sheet.getLastColumn() \u003c 1) return { ok: true, headers: [], rows: [], resolvedTab: resolvedTab };\n  var cols = sheet.getLastColumn();\n  var headers = sheet.getRange(1, 1, 1, cols).getValues()[0].map(String);\n  var count = Math.min(limit, sheet.getLastRow() - 1);\n  var rows = count \u003c 1 ? [] : sheet.getRange(sheet.getLastRow() - count + 1, 1, count, cols).getValues();\n  return {\n    ok: true,\n    headers: headers,\n    rows: rows.map(function (r) {\n      return r.map(function (v) { return v instanceof Date ? v.toISOString() : String(v); });\n    }),\n    resolvedTab: resolvedTab\n  };\n}\n\nfunction openTab_(tab, def) {\n  var ss = SpreadsheetApp.getActiveSpreadsheet();\n  var sheet = ss.getSheetByName(tab) || ss.insertSheet(tab);\n  var lastCol = sheet.getLastColumn();\n  var head = lastCol ? sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(String) : [];\n  var missing = def.list.map(function (c) { return c.name; }).filter(function (n) { return head.indexOf(n) \u003c 0; });\n  if (missing.length) {\n    sheet.getRange(1, head.length + 1, 1, missing.length).setValues([missing]);\n    head = head.concat(missing);\n    sheet.setFrozenRows(1);\n  }\n  return { sheet: sheet, head: head };\n}\n\nfunction upsert_(tab, def, rows, assigned, stale) {\n  var t = openTab_(tab, def);\n  var sheet = t.sheet;\n  var head = t.head;\n  var last = sheet.getLastRow();\n  var data = last > 1 ? sheet.getRange(2, 1, last - 1, head.length).getValues() : [];\n  var at = head.indexOf.bind(head);\n  var index = new Map();\n  data.forEach(function (r, i) { index.set(String(r[at('id')]), i); });\n  var isStudents = tab === 'Students';\n\n  rows.forEach(function (row) {\n    var i = index.get(row.id);\n    var target;\n    if (i === undefined) {\n      target = head.map(function () { return ''; });\n      index.set(row.id, data.length);\n      data.push(target);\n    } else {\n      target = data[i];\n      var existingStamp = String(target[at('updatedAt')]);\n      if (existingStamp && existingStamp > row.updatedAt) {\n        if (isStudents) assigned[row.id] = String(target[at('studentNo')]);\n        stale.push(row.id);\n        return;\n      }\n    }\n    var wasDeleted = target[at('deleted')] === true;\n    def.list.forEach(function (c) {\n      if (isStudents && c.name === 'studentNo') return;\n      var v = row[c.name];\n      if (v !== undefined && v !== null) target[at(c.name)] = v;\n    });\n    if (wasDeleted) target[at('deleted')] = true;\n    if (isStudents) {\n      var sc = at('studentNo');\n      if (!target[sc]) target[sc] = studentNoFor_(row.formRow);\n      assigned[row.id] = String(target[sc]);\n    }\n  });\n\n  var need = data.length + 1 - sheet.getMaxRows();\n  if (need > 0) sheet.insertRowsAfter(sheet.getMaxRows(), need);\n  head.forEach(function (name, c) {\n    var d = def.byName[name];\n    if (d && d.type === 's') sheet.getRange(2, c + 1, data.length, 1).setNumberFormat('@');\n  });\n  sheet.getRange(2, 1, data.length, head.length).setValues(data);\n}\n\nfunction pull_(req) {\n  var since = typeof req.since === 'string' ? req.since.slice(0, 40) : '';\n  var serverTime = new Date().toISOString();\n  var ss = SpreadsheetApp.getActiveSpreadsheet();\n  var out = {};\n  Object.keys(TABS).forEach(function (tab) {\n    var sheet = ss.getSheetByName(tab);\n    if (!sheet || sheet.getLastRow() \u003c 2) return;\n    var def = tabDef_(tab);\n    var head = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(String);\n    var data = sheet.getRange(2, 1, sheet.getLastRow() - 1, head.length).getValues();\n    var rows = [];\n    data.forEach(function (r) {\n      var o = {};\n      head.forEach(function (h, i) {\n        var d = def.byName[h];\n        if (!d || (r[i] === '' && d.type !== 's')) return;\n        o[h] = r[i];\n      });\n      if (o.id && (!since || String(o.updatedAt) > since)) rows.push(o);\n    });\n    if (rows.length) out[tab] = rows;\n  });\n  var reqAfter = Math.max(1, Math.floor(Number(req.sinceRow)) || 1);\n  var minAfter = Math.max(1, getFormStartRow_() - 1);\n  return { ok: true, serverTime: serverTime, rows: out, formRows: formRows_(Math.max(reqAfter, minAfter)) };\n}\n\nfunction isBlankCell_(v) {\n  if (v === null || v === undefined || v === '') return true;\n  if (v instanceof Date) return false;\n  return String(v).trim() === '';\n}\n\nfunction formRows_(afterRow) {\n  var sheet = resolveFormSheet_().sheet;\n  if (!sheet || sheet.getLastRow() \u003c= afterRow || sheet.getLastColumn() \u003c 1) return [];\n  var head = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(String);\n  var coreCols = [];\n  var allCols = [];\n  head.forEach(function (h, i) {\n    if (!h) return;\n    allCols.push(i);\n    if (CORE_FORM_CATS[classifyFormHeader_(h)]) coreCols.push(i);\n  });\n  var checkCols = coreCols.length ? coreCols : allCols;\n  var first = Math.max(2, afterRow + 1);\n  if (sheet.getLastRow() \u003c first) return [];\n  var data = sheet.getRange(first, 1, sheet.getLastRow() - first + 1, head.length).getValues();\n  var out = [];\n  data.forEach(function (r, n) {\n    var hasValue = false;\n    for (var k = 0; k \u003c checkCols.length; k++) {\n      if (!isBlankCell_(r[checkCols[k]])) {\n        hasValue = true;\n        break;\n      }\n    }\n    if (!hasValue) return;\n    var o = { _row: first + n };\n    head.forEach(function (h, i) {\n      if (h) o[h] = r[i] instanceof Date ? r[i].toISOString() : r[i];\n    });\n    out.push(o);\n  });\n  return out;\n}\n\nfunction findStudentNoCol_(head) {\n  for (var i = 0; i \u003c head.length; i++) {\n    if (FORM_STUDENT_NO_KEYS[normHeader_(head[i])]) return i;\n  }\n  return -1;\n}\n\nfunction formatFormTextCols_(sheet) {\n  studentNoCol_(sheet);\n  if (sheet.getMaxRows() \u003c= 1 || sheet.getLastColumn() \u003c 1) return;\n  var head = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(String);\n  head.forEach(function (h, i) {\n    var cat = classifyFormHeader_(h);\n    if (cat === 'mobile' || cat === 'studentNo') {\n      sheet.getRange(2, i + 1, sheet.getMaxRows() - 1, 1).setNumberFormat('@');\n    }\n  });\n}\n\nfunction studentNoCol_(sheet) {\n  var lastCol = Math.max(sheet.getLastColumn(), 1);\n  var head = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(String);\n  var i = findStudentNoCol_(head);\n  if (i >= 0) return i + 1;\n  var col = head.length + 1;\n  if (head.length === 1 && head[0] === '') col = 1;\n  sheet.getRange(1, col).setValue(STUDENT_NO_HEADER);\n  if (sheet.getMaxRows() > 1) {\n    sheet.getRange(2, col, sheet.getMaxRows() - 1, 1).setNumberFormat('@');\n  }\n  return col;\n}\n\nfunction studentNoFor_(formRow) {\n  var fs = resolveFormSheet_().sheet;\n  if (fs && typeof formRow === 'number' && formRow >= 2 && formRow === Math.floor(formRow) && formRow \u003c= fs.getLastRow()) {\n    var cell = fs.getRange(formRow, studentNoCol_(fs));\n    var existing = String(cell.getValue()).trim();\n    if (existing) return existing;\n    var no = nextStudentNo_();\n    cell.setValue(no);\n    return no;\n  }\n  return nextStudentNo_();\n}\n\n// Installable trigger: Study Corner menu sets this up automatically, or Triggers > Add Trigger > onFormSubmit > From spreadsheet > On form submit.\nfunction onFormSubmit(e) {\n  if (!e || !e.range) return;\n  var lock = LockService.getScriptLock();\n  lock.waitLock(30000);\n  try {\n    var sheet = e.range.getSheet();\n    var resolved = resolveFormSheet_();\n    if (!resolved.sheet || sheet.getSheetId() !== resolved.sheet.getSheetId()) return;\n    if (e.range.getRow() \u003c getFormStartRow_()) return;\n    var cell = sheet.getRange(e.range.getRow(), studentNoCol_(sheet));\n    if (!cell.getValue()) cell.setValue(nextStudentNo_());\n  } finally {\n    lock.releaseLock();\n  }\n}\n\n// Caller must hold the script lock.\nfunction nextStudentNo_() {\n  var props = PropertiesService.getScriptProperties();\n  var n = parseInt(props.getProperty('SERIAL'), 10);\n  if (isNaN(n)) n = maxSerial_();\n  n += 1;\n  props.setProperty('SERIAL', String(n));\n  var suffix = '';\n  for (var i = 0; i \u003c 4; i++) suffix += ALPHABET.charAt(Math.floor(Math.random() * ALPHABET.length));\n  return 'SC-' + String(n).padStart(5, '0') + '-' + suffix;\n}\n\nfunction maxSerial_() {\n  var ss = SpreadsheetApp.getActiveSpreadsheet();\n  var max = 0;\n  var pairs = [\n    [ss.getSheetByName('Students'), 'exact_studentNo'],\n    [resolveFormSheet_(ss).sheet, 'form_studentNo']\n  ];\n  pairs.forEach(function (p) {\n    var sheet = p[0];\n    if (!sheet || sheet.getLastRow() \u003c 2) return;\n    var head = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(String);\n    var c = p[1] === 'exact_studentNo' ? head.indexOf('studentNo') : findStudentNoCol_(head);\n    if (c \u003c 0) return;\n    sheet.getRange(2, c + 1, sheet.getLastRow() - 1, 1).getValues().forEach(function (r) {\n      var m = /^SC-(\\d{5,})-/.exec(String(r[0]));\n      if (m) max = Math.max(max, Number(m[1]));\n    });\n  });\n  return max;\n}\n";
+
+      var codeBox = document.getElementById("code-box");
+      var codePanel = document.getElementById("code-panel");
+      var btnCopy = document.getElementById("btn-copy");
+      var btnDownload = document.getElementById("btn-download");
+      var btnToggle = document.getElementById("btn-toggle-code");
+      var btnSelectAll = document.getElementById("btn-select-all");
+      var feedback = document.getElementById("copy-feedback");
+      var statusPill = document.getElementById("script-status");
+      var lineMeta = document.getElementById("line-meta");
+      var copyTimer = null;
+
+      function updateScriptContent(text, isLive) {
+        scriptText = text;
+        codeBox.value = text;
+        var count = text.split(/\r?\n/).length;
+        statusPill.innerHTML = "<span class=\"status-dot\"></span>" + (isLive ? "Latest synced" : "Ready") + " &#183; " + count + " lines";
+        lineMeta.textContent = "(" + count + " lines)";
+      }
+
+      updateScriptContent(scriptText, false);
+
+      // Refresh silently with the latest Code.gs from cGradying/Study-Corner main
+      if (window.fetch) {
+        fetch(RAW_URL, { cache: "no-store" })
+          .then(function (r) { return r.ok ? r.text() : null; })
+          .then(function (txt) {
+            if (txt && txt.indexOf("function") !== -1) {
+              updateScriptContent(txt, true);
+            }
+          })
+          .catch(function () {});
+      }
+
+      function markCopied() {
+        btnCopy.textContent = "\u2713 Copied Code.gs Script!";
+        btnCopy.classList.add("copied");
+        feedback.textContent = "Copied! Now open Extensions \u2192 Apps Script in your Google Sheet and paste (Ctrl+V or \u2318+V).";
+        if (copyTimer) clearTimeout(copyTimer);
+        copyTimer = setTimeout(function () {
+          btnCopy.textContent = "Copy Code.gs Script";
+          btnCopy.classList.remove("copied");
+        }, 3500);
+      }
+
+      function fallbackCopy(text) {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.top = "0";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        var ok = false;
+        try { ok = document.execCommand("copy"); } catch (_) { ok = false; }
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      btnCopy.addEventListener("click", function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(scriptText).then(
+            function () { markCopied(); },
+            function () {
+              if (fallbackCopy(scriptText)) {
+                markCopied();
+              } else {
+                codePanel.classList.add("open");
+                btnToggle.setAttribute("aria-expanded", "true");
+                btnToggle.textContent = "Hide Script";
+                codeBox.focus();
+                codeBox.select();
+                feedback.textContent = "Script selected below \u2014 press Ctrl+C (or \u2318+C) to copy.";
+              }
+            }
+          );
+          return;
+        }
+        if (fallbackCopy(scriptText)) {
+          markCopied();
+        } else {
+          codePanel.classList.add("open");
+          codeBox.focus();
+          codeBox.select();
+          feedback.textContent = "Script selected below \u2014 press Ctrl+C (or \u2318+C) to copy.";
+        }
+      });
+
+      btnDownload.addEventListener("click", function () {
+        var blob = new Blob([scriptText], { type: "text/plain;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "Code.gs";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        feedback.textContent = "Downloaded Code.gs to your device.";
+      });
+
+      btnToggle.addEventListener("click", function () {
+        var open = codePanel.classList.toggle("open");
+        btnToggle.setAttribute("aria-expanded", open ? "true" : "false");
+        btnToggle.textContent = open ? "Hide Script" : "Preview Script";
+      });
+
+      btnSelectAll.addEventListener("click", function () {
+        codeBox.focus();
+        codeBox.select();
+        feedback.textContent = "All lines selected \u2014 press Ctrl+C (or \u2318+C) to copy.";
+      });
+
+      var checks = document.querySelectorAll(".step-check");
+      checks.forEach(function (chk) {
+        chk.addEventListener("change", function () {
+          var item = chk.closest(".step-item");
+          if (item) item.classList.toggle("done", chk.checked);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
